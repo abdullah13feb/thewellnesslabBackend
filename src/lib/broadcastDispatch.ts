@@ -108,19 +108,30 @@ async function sendOne(recipientId: string): Promise<"sent" | "failed" | "skippe
   const fill = (s: string) => s.replace(/{{\s*(\w+)\s*}}/g, (m, k) => (k in vars ? String(vars[k] ?? "") : m));
   const text = fill(campaign.customBody || campaign.template?.body || "").trim();
 
+  // Attachment: the campaign's own image ("" = none), else (older campaigns) the template's image / video / document.
   const t = campaign.template;
-  const hasMedia = !!(t && t.type !== "TEXT" && t.mediaUrl);
+  const media: { url: string; type: string } | null =
+    campaign.mediaUrl !== null ? (campaign.mediaUrl ? { url: campaign.mediaUrl, type: "IMAGE" } : null)
+    : t && t.type !== "TEXT" && t.mediaUrl ? { url: t.mediaUrl, type: t.type } : null;
   const specs = Array.isArray(campaign.buttons) ? (campaign.buttons as unknown as NotifyButton[]) : [];
   // Buttons whose value is empty for this person (e.g. "Copy code" with no {{passport}}) are left out.
-  const buttons = !hasMedia && specs.length ? specsToButtons(specs, vars) : [];
+  // Only an image can go with buttons (a video or document is sent alone, with the text as caption).
+  const buttons = specs.length && (!media || media.type === "IMAGE") ? specsToButtons(specs, vars) : [];
   const footer = campaign.footer ? fill(campaign.footer).trim() : "";
 
   let res: { success: boolean; error?: string };
-  let sentAs: "interactive" | "text" | "media" = hasMedia ? "media" : "text";
+  let sentAs: "interactive" | "text" | "media" = media ? "media" : "text";
   try {
-    if (hasMedia) {
-      res = await sendWhatsappMediaMessage(campaign.sessionId, r.phone, text, t!.mediaUrl!, t!.type, campaign.deviceId);
+    if (media && !buttons.length) {
+      res = await sendWhatsappMediaMessage(campaign.sessionId, r.phone, text, media.url, media.type, campaign.deviceId);
     } else {
+      // A WhatsApp (GOWA) buttons message cannot carry an image, so the image goes first on its own and the
+      // text with the buttons right after it.
+      if (media) {
+        const img = await sendWhatsappMediaMessage(campaign.sessionId, r.phone, "", media.url, media.type, campaign.deviceId);
+        if (!img.success) throw new Error(img.error || "The image could not be sent");
+        await sleep(1500);
+      }
       res = { success: false };
       if (buttons.length) {
         res = await sendWhatsappInteractive(r.phone, text, buttons, campaign.deviceId, footer || undefined);
@@ -144,9 +155,9 @@ async function sendOne(recipientId: string): Promise<"sent" | "failed" | "skippe
     data: res.success ? { successCount: { increment: 1 } } : { failCount: { increment: 1 } },
   });
 
-  const shown = sentAs === "interactive"
+  const shown = (media ? `[${media.type.toLowerCase()}] ${media.url}\n` : "") + (sentAs === "interactive"
     ? `${text}${footer ? `\n\n${footer}` : ""}\n\n${buttons.map((b) => `[${b.params.display_text}]`).join(" ")}`
-    : text;
+    : text);
   await logToChat(r, lead, campaign, shown, res.success).catch((e) => console.error("Broadcast: chat log failed:", e?.message));
   return res.success ? "sent" : "failed";
 }

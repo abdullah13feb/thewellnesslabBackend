@@ -236,6 +236,11 @@ router.get("/campaigns/:id", async (req, res) => {
 //    without one are spaced from scheduledAt (or now) by delaySeconds / batchSize / batchDelaySeconds.
 router.post("/campaigns", async (req, res) => {
   const { name, templateId, customBody, scheduledAt, recipients, sessionId, deviceId, delaySeconds, batchSize, batchDelaySeconds, source, timing } = req.body;
+  // Image for every message: a URL, "" for none, or absent to use the template's image.
+  const rawMedia = req.body?.mediaUrl;
+  if (rawMedia !== undefined && rawMedia !== null && rawMedia !== "" && !/^https:\/\/\S+$/i.test(String(rawMedia))) {
+    return res.status(400).json({ success: false, error: "The image link must start with https://" });
+  }
   const extra = interactiveFields(req.body);
   if ("error" in extra) return res.status(400).json({ success: false, error: extra.error });
 
@@ -255,13 +260,17 @@ router.post("/campaigns", async (req, res) => {
       return res.status(400).json({ success: false, error: "Template not found" });
     }
     // Buttons: the ones sent with the campaign, else the template's (copied, so editing the template later
-    // does not change a scheduled broadcast). A media template cannot also have buttons.
+    // does not change a scheduled broadcast). A video or document template cannot also have buttons; an image
+    // can (it is sent just before the buttons message).
     const fromTemplate = Array.isArray(template?.buttons) && (template!.buttons as any[]).length ? (template!.buttons as ButtonSpec[]) : null;
     const buttons = extra.buttons !== undefined ? extra.buttons : fromTemplate;
     const footer = extra.buttons !== undefined ? extra.footer ?? null : buttons ? template?.footer ?? null : null;
-    if (buttons && template && template.type !== "TEXT" && template.mediaUrl) {
-      return res.status(400).json({ success: false, error: "A template with an image, video or document cannot also have buttons" });
+    if (buttons && template && template.type !== "TEXT" && template.type !== "IMAGE" && template.mediaUrl) {
+      return res.status(400).json({ success: false, error: "A template with a video or document cannot also have buttons" });
     }
+    const mediaUrl = rawMedia !== undefined && rawMedia !== null
+      ? String(rawMedia)
+      : template?.type === "IMAGE" && template.mediaUrl ? template.mediaUrl : null;
 
     // Resolve lead recipients to their phone and name.
     const leadIds = [...new Set(recipients.map((r: any) => r?.leadId).filter(Boolean).map(String))];
@@ -321,6 +330,7 @@ router.post("/campaigns", async (req, res) => {
         templateId: templateId || null,
         customBody: customBody || null,
         ...(buttons ? { buttons, footer } : {}),
+        ...(mediaUrl !== null ? { mediaUrl } : {}),
         status: "SCHEDULED",
         scheduledAt: rows[0].sendAt,
         totalCount: rows.length,
@@ -409,7 +419,7 @@ function interactiveFields(body: any, type?: string): { buttons?: ButtonSpec[] |
   if (body?.buttons === undefined) return {};
   const buttons = sanitizeNotifyButtons(body.buttons) || [];
   if (buttons.length > 3) return { error: "At most 3 buttons" };
-  if (buttons.length && type && type !== "TEXT") return { error: "Buttons work only on text templates (not with an image, video or document)" };
+  if (buttons.length && type && type !== "TEXT" && type !== "IMAGE") return { error: "Buttons work only on text or image templates (not with a video or document)" };
   const footer = String(body?.footer || "").trim().slice(0, 200) || null;
   return buttons.length ? { buttons, footer } : { buttons: null, footer: null };
 }
