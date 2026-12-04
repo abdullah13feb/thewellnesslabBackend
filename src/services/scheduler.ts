@@ -1,8 +1,6 @@
 import cron, { ScheduledTask } from 'node-cron';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import { runScrapingJob } from './scrapingService.js';
-
-const prisma = new PrismaClient();
 let currentTask: ScheduledTask | null = null;
 
 export const initScheduler = async () => {

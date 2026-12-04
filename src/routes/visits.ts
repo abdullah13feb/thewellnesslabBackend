@@ -1,10 +1,9 @@
 import { Router } from 'express';
 import { VisitSchedulerService } from '../services/visit-scheduler.service.js';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import { sendWhatsappMessage } from '../lib/whatsappGateway.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // POST /api/visits/discover
 router.post('/discover', async (req, res) => {

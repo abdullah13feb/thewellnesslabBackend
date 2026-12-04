@@ -1,9 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import axios from 'axios';
 import { sendWhatsappMessage } from '../lib/whatsappGateway.js';
 import { PreQualificationService } from './pre-qualification.service.js';
-
-const prisma = new PrismaClient();
 const GOOGLE_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
 
 export class VisitSchedulerService {

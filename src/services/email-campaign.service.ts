@@ -1,8 +1,7 @@
-import { PrismaClient, EmailSenderAccount } from '@prisma/client';
+import { EmailSenderAccount } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import nodemailer from 'nodemailer';
 import { emailSenderService } from './email-sender.service.js';
-
-const prisma = new PrismaClient();
 
 export class EmailCampaignService {
   // Map to store campaignId -> current executionId

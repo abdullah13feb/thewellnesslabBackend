@@ -1,8 +1,6 @@
 import cron from 'node-cron';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import { emailCampaignService } from './email-campaign.service.js';
-
-const prisma = new PrismaClient();
 
 export function startEmailScheduler() {
     console.log('Email scheduler started. Checking for scheduled campaigns every minute...');

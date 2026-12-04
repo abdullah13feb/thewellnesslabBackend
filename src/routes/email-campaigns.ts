@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import { emailCampaignService } from '../services/email-campaign.service.js';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // Get all email campaigns (with optional filtering)
 router.get('/', async (req, res) => {

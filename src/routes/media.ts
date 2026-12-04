@@ -1,11 +1,10 @@
 import { Router } from "express";
-import { PrismaClient } from "@prisma/client";
+import prisma from "../lib/prisma.js";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { upload, s3 } from "./upload.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // Get all media assets with optional search and type filter
 router.get("/", async (req, res) => {

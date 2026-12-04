@@ -1,8 +1,7 @@
-import { PrismaClient, EmailSenderAccount } from '@prisma/client';
+import { EmailSenderAccount } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
-
-const prisma = new PrismaClient();
 
 // Keep track of active IMAP connections
 const activeClients: Map<string, ImapFlow> = new Map();

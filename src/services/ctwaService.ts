@@ -315,7 +315,7 @@ export const ctwaBackendService = {
     }
 
     if (innerPayload.is_from_me) {
-      console.log('ℹ️ [CTWA Webhook] Outgoing message sent by Human Agent (is_from_me: true). Logging to Supabase...');
+      console.log('ℹ️ [CTWA Webhook] Outgoing message sent by Human Agent (is_from_me: true). Logging to DB...');
       let lastLog = await prisma.ctwaMessageLog.findFirst({
         where: { phoneNumber },
         orderBy: { createdAt: 'desc' },
@@ -359,7 +359,7 @@ export const ctwaBackendService = {
           },
         });
       } catch (e: any) {
-        console.error('[Supabase DB Human Agent Log Error]:', e.message);
+        console.error('[DB Human Agent Log Error]:', e.message);
       }
 
       return { id: `wh-${Date.now()}`, status: 'Logged', type: 'human_outgoing' };
@@ -403,7 +403,7 @@ export const ctwaBackendService = {
     }
 
     if (!flow) {
-      console.log(`ℹ️ [CTWA Webhook] No bot flow matched for Ad ID "${adId || 'N/A'}". Logging incoming customer message to Supabase...`);
+      console.log(`ℹ️ [CTWA Webhook] No bot flow matched for Ad ID "${adId || 'N/A'}". Logging incoming customer message to DB...`);
       let lastLog = await prisma.ctwaMessageLog.findFirst({
         where: { phoneNumber },
         orderBy: { createdAt: 'desc' },
@@ -445,7 +445,7 @@ export const ctwaBackendService = {
           },
         });
       } catch (e: any) {
-        console.error('[Supabase DB Direct Chat Log Error]:', e.message);
+        console.error('[DB Direct Chat Log Error]:', e.message);
       }
 
       return {
@@ -671,7 +671,7 @@ export const ctwaBackendService = {
         console.error('[WellnessLab DB CTWA Log Error]:', wErr.message);
       }
     } catch (e: any) {
-      console.error('[Supabase DB CTWA Log Error]:', e.message);
+      console.error('[DB CTWA Log Error]:', e.message);
     }
 
     return record;
@@ -774,7 +774,7 @@ export const ctwaBackendService = {
         return dbMappings as any;
       }
     } catch (e: any) {
-      console.error('[Supabase DB getMappings Error]:', e.message);
+      console.error('[DB getMappings Error]:', e.message);
     }
     return mappingsStore;
   },
@@ -877,10 +877,10 @@ export const ctwaBackendService = {
           status: updated.status,
         },
       });
-      console.log(`[Supabase DB] Saved Creative Mapping "${dbSaved.creativeName}" ➔ "${dbSaved.flowName}" permanently`);
+      console.log(`[DB] Saved Creative Mapping "${dbSaved.creativeName}" ➔ "${dbSaved.flowName}" permanently`);
       return dbSaved as any;
     } catch (e: any) {
-      console.error('[Supabase DB saveMapping Error]:', e.message);
+      console.error('[DB saveMapping Error]:', e.message);
     }
 
     return updated;
@@ -890,9 +890,9 @@ export const ctwaBackendService = {
     mappingsStore = mappingsStore.filter((m) => m.id !== id);
     try {
       await prisma.ctwaCreativeMapping.delete({ where: { id } });
-      console.log(`[Supabase DB] Deleted Creative Mapping ID: ${id}`);
+      console.log(`[DB] Deleted Creative Mapping ID: ${id}`);
     } catch (e: any) {
-      console.error('[Supabase DB deleteMapping Error]:', e.message);
+      console.error('[DB deleteMapping Error]:', e.message);
     }
     return true;
   },
@@ -905,7 +905,7 @@ export const ctwaBackendService = {
         return dbFlows as any;
       }
     } catch (e: any) {
-      console.error('[Supabase DB getFlows Error]:', e.message);
+      console.error('[DB getFlows Error]:', e.message);
     }
     return flowsStore;
   },
@@ -915,7 +915,7 @@ export const ctwaBackendService = {
       const dbFlow = await prisma.ctwaMessageFlow.findUnique({ where: { id } });
       if (dbFlow) return dbFlow as any;
     } catch (e: any) {
-      console.error('[Supabase DB getFlowById Error]:', e.message);
+      console.error('[DB getFlowById Error]:', e.message);
     }
 
     const flows = await ctwaBackendService.getFlows();
@@ -1007,10 +1007,10 @@ export const ctwaBackendService = {
           nodeCount: updated.nodeCount,
         },
       });
-      console.log(`[Supabase DB] Saved Message Flow "${dbSaved.flowName}" (ID: ${dbSaved.id}) permanently`);
+      console.log(`[DB] Saved Message Flow "${dbSaved.flowName}" (ID: ${dbSaved.id}) permanently`);
       return dbSaved as any;
     } catch (e: any) {
-      console.error('[Supabase DB saveFlow Error]:', e.message);
+      console.error('[DB saveFlow Error]:', e.message);
     }
 
     return updated;
@@ -1020,9 +1020,9 @@ export const ctwaBackendService = {
     flowsStore = flowsStore.filter((f) => f.id !== id);
     try {
       await prisma.ctwaMessageFlow.delete({ where: { id } });
-      console.log(`[Supabase DB] Deleted Message Flow ID: ${id}`);
+      console.log(`[DB] Deleted Message Flow ID: ${id}`);
     } catch (e: any) {
-      console.error('[Supabase DB deleteFlow Error]:', e.message);
+      console.error('[DB deleteFlow Error]:', e.message);
     }
     return true;
   },
@@ -1034,7 +1034,7 @@ export const ctwaBackendService = {
         return dbWebhooks as any;
       }
     } catch (e: any) {
-      console.error('[Supabase DB getWebhooks Error]:', e.message);
+      console.error('[DB getWebhooks Error]:', e.message);
     }
     return webhooksStore;
   },
@@ -1051,7 +1051,7 @@ export const ctwaBackendService = {
         return dbLogs as any;
       }
     } catch (e: any) {
-      console.error('[Supabase DB getMessageLogs Error]:', e.message);
+      console.error('[DB getMessageLogs Error]:', e.message);
     }
     return messageLogsStore;
   },

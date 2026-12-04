@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 import { rescheduleJob } from '../services/scheduler.js';
 import { runScrapingJob } from '../services/scrapingService.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // GET current configuration
 router.get('/config', async (req, res) => {

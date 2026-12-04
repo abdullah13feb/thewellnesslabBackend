@@ -6,11 +6,10 @@ import { requireAuth } from '../middleware/auth.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 
 const router = express.Router();
 const upload = multer({ dest: os.tmpdir() });
-const prisma = new PrismaClient();
 
 // Mock transporter for demonstration (replace with actual SMTP config if provided)
 // If we had Sendgrid or similar, we would use it here.

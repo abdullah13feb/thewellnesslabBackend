@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { PrismaClient } from "@prisma/client";
+import prisma from "../lib/prisma.js";
 import multer from "multer";
 import os from "os";
 import fs from "fs";
@@ -8,7 +8,6 @@ import validator from "validator";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
-const prisma = new PrismaClient();
 const upload = multer({ dest: os.tmpdir() });
 
 // Get all target lists (metadata only, omitting large emails array for performance)
