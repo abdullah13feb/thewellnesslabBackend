@@ -65,31 +65,36 @@ router.delete("/admin/:id", requireAuthOrApiKey, requireAdminOrApiKey, async (re
 router.get("/:identifier", async (req: Request, res: Response<ApiResponse<any>>) => {
   try {
     const { identifier } = req.params;
+    const ip = req.ip || req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() || "";
+    const ua = req.headers["user-agent"] || "";
     let cart = await findCart(identifier);
 
     if (!cart) {
       const isUser = identifier.startsWith("user_");
 
       if (isUser) {
-        // Ensure user exists before creating cart to avoid FK constraint error
         const userExists = await prisma.user.findUnique({ where: { id: identifier } });
         if (!userExists) {
-          // Create placeholder user so cart creation succeeds
           await prisma.user.create({
             data: {
               id: identifier,
-              email: `${identifier}@placeholder.com`, // Placeholder email
+              email: `${identifier}@placeholder.com`,
               role: 'USER'
             }
           });
         }
       }
 
-      // Create new cart
       cart = await prisma.cart.create({
-        data: isUser ? { userId: identifier } : { guestId: identifier },
+        data: {
+          ...(isUser ? { userId: identifier } : { guestId: identifier }),
+          ipAddress: ip,
+          userAgent: ua.substring(0, 500),
+        },
         include: { items: { include: { product: true } } },
       });
+    } else if (!cart.ipAddress && ip) {
+      await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500) } });
     }
 
     res.json({ success: true, data: cart });
@@ -107,6 +112,8 @@ router.post(
       const { identifier } = req.params;
       const { productId, price: requestedPrice } = req.body;
       const quantity = lineQuantity(req.body.quantity);
+      const ip = req.ip || req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() || "";
+      const ua = req.headers["user-agent"] || "";
 
       if (!productId) {
         return res.status(400).json({
@@ -125,9 +132,15 @@ router.post(
       if (!cart) {
         const isUser = identifier.startsWith("user_");
         cart = await prisma.cart.create({
-          data: isUser ? { userId: identifier } : { guestId: identifier },
+          data: {
+            ...(isUser ? { userId: identifier } : { guestId: identifier }),
+            ipAddress: ip,
+            userAgent: ua.substring(0, 500),
+          },
           include: { items: { include: { product: true } } }
         });
+      } else if (ip && cart.ipAddress !== ip) {
+        await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500) } });
       }
 
       const existingItem = await prisma.cartItem.findFirst({

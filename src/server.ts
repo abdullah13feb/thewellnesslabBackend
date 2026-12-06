@@ -39,6 +39,7 @@ import { startReplyTracker } from "./services/reply-tracker.service.js";
 import chatRoutes from "./routes/chat.js";
 import reviewRoutes from "./routes/reviews.js";
 import ctwaRoutes from "./routes/ctwa.js";
+import visitorRoutes from "./routes/visitor.js";
 import { initSocketServer } from "./lib/socket.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -130,6 +131,7 @@ app.use("/api/tracking", emailTrackingRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/ctwa", ctwaRoutes);
+app.use("/api/visitor", visitorRoutes);
 
 // Health check
 app.get("/health", (req, res) => {

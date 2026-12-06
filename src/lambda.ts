@@ -36,6 +36,7 @@ import emailTrackingRoutes from "./routes/email-tracking.js";
 import chatRoutes from "./routes/chat.js";
 import reviewRoutes from "./routes/reviews.js";
 import ctwaRoutes from "./routes/ctwa.js";
+import visitorRoutes from "./routes/visitor.js";
 
 const currentDir = typeof __dirname !== "undefined" ? __dirname : process.cwd();
 
@@ -70,6 +71,8 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-API-Key"]
 }));
+
+app.set("trust proxy", 1);
 
 // Body Parsers
 app.use(express.json({ limit: "50mb" }));
@@ -108,6 +111,7 @@ app.use("/api/tracking", emailTrackingRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/ctwa", ctwaRoutes);
+app.use("/api/visitor", visitorRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {

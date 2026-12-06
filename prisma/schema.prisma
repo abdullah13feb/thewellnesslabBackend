@@ -67,6 +67,8 @@ model Cart {
   userId     String?    @unique
   guestId    String?    @unique
   guestName  String?
+  ipAddress  String?
+  userAgent  String?
   totalPrice Float      @default(0)
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
@@ -740,6 +742,24 @@ model WellnessLabContact {
   metaLeadSentAt     DateTime?
 
   @@index([leadStatus])
+}
+
+model PageVisit {
+  id        String   @id @default(cuid())
+  ip        String
+  path      String
+  method    String   @default("GET")
+  userAgent String?
+  referer   String?
+  country   String?
+  guestId   String?
+  userId    String?
+  sessionId String?
+  createdAt DateTime @default(now())
+
+  @@index([ip])
+  @@index([createdAt])
+  @@index([guestId])
 }
 
 enum Role {
