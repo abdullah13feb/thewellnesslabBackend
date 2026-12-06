@@ -71,6 +71,7 @@ model Cart {
   userAgent  String?
   city       String?
   country    String?
+  isBot      Boolean    @default(false)
   totalPrice Float      @default(0)
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt

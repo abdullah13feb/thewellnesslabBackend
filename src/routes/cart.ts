@@ -7,6 +7,19 @@ import { lookupIp } from "../lib/geoip.js";
 
 const router = Router();
 
+const BOT_PATTERNS = [
+  "googlebot", "bingbot", "yandexbot", "baiduspider",
+  "meta-externalads", "facebookexternalhit", "facebookcatalog",
+  "twitterbot", "linkedinbot", "slackbot", "telegrambot",
+  "whatsapp", "semrushbot", "ahrefsbot", "mj12bot",
+  "dotbot", "petalbot", "bytespider", "gptbot",
+];
+
+const isBot = (ua: string): boolean => {
+  const lower = ua.toLowerCase();
+  return BOT_PATTERNS.some((p) => lower.includes(p));
+};
+
 // Helper to find cart by identifier (userId or guestId)
 // Lines saved before a price change in Products are brought up to the current price.
 const findCart = async (identifier: string) => {
@@ -94,12 +107,13 @@ router.get("/:identifier", async (req: Request, res: Response<ApiResponse<any>>)
           userAgent: ua.substring(0, 500),
           city: geo.city,
           country: geo.country,
+          isBot: isBot(ua),
         },
         include: { items: { include: { product: true } } },
       });
     } else if (!cart.ipAddress && ip) {
       const geo = await lookupIp(ip);
-      await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country } });
+      await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country, isBot: isBot(ua) } });
     }
 
     res.json({ success: true, data: cart });
@@ -144,12 +158,13 @@ router.post(
             userAgent: ua.substring(0, 500),
             city: geo.city,
             country: geo.country,
+            isBot: isBot(ua),
           },
           include: { items: { include: { product: true } } }
         });
       } else if (ip && cart.ipAddress !== ip) {
         const geo = await lookupIp(ip);
-        await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country } });
+        await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country, isBot: isBot(ua) } });
       }
 
       const existingItem = await prisma.cartItem.findFirst({
