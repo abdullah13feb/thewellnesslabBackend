@@ -69,6 +69,8 @@ model Cart {
   guestName  String?
   ipAddress  String?
   userAgent  String?
+  city       String?
+  country    String?
   totalPrice Float      @default(0)
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt

@@ -3,6 +3,7 @@ import { ApiResponse } from "../types/index.js";
 import prisma from "../lib/prisma.js";
 import { requireAuthOrApiKey, requireAdminOrApiKey } from "../middleware/auth.js";
 import { linePrice, lineQuantity } from "../lib/pricing.js";
+import { lookupIp } from "../lib/geoip.js";
 
 const router = Router();
 
@@ -85,16 +86,20 @@ router.get("/:identifier", async (req: Request, res: Response<ApiResponse<any>>)
         }
       }
 
+      const geo = ip ? await lookupIp(ip) : { city: "", country: "" };
       cart = await prisma.cart.create({
         data: {
           ...(isUser ? { userId: identifier } : { guestId: identifier }),
           ipAddress: ip,
           userAgent: ua.substring(0, 500),
+          city: geo.city,
+          country: geo.country,
         },
         include: { items: { include: { product: true } } },
       });
     } else if (!cart.ipAddress && ip) {
-      await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500) } });
+      const geo = await lookupIp(ip);
+      await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country } });
     }
 
     res.json({ success: true, data: cart });
@@ -131,16 +136,20 @@ router.post(
       let cart = await findCart(identifier);
       if (!cart) {
         const isUser = identifier.startsWith("user_");
+        const geo = ip ? await lookupIp(ip) : { city: "", country: "" };
         cart = await prisma.cart.create({
           data: {
             ...(isUser ? { userId: identifier } : { guestId: identifier }),
             ipAddress: ip,
             userAgent: ua.substring(0, 500),
+            city: geo.city,
+            country: geo.country,
           },
           include: { items: { include: { product: true } } }
         });
       } else if (ip && cart.ipAddress !== ip) {
-        await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500) } });
+        const geo = await lookupIp(ip);
+        await prisma.cart.update({ where: { id: cart.id }, data: { ipAddress: ip, userAgent: ua.substring(0, 500), city: geo.city, country: geo.country } });
       }
 
       const existingItem = await prisma.cartItem.findFirst({
