@@ -44,6 +44,14 @@ dotenv.config();
 
 const app: Express = express();
 
+// This is an API server, not a website: keep every response (alb-backend.thewellnesslab.ae and the
+// raw API Gateway address) out of search results. A header, not a robots.txt Disallow, because Google
+// has to be able to fetch a URL to see the noindex and drop it.
+app.use((req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
+
 // Allowed CORS origins
 const allowedOrigins = [
   process.env.FRONTEND_URL,
